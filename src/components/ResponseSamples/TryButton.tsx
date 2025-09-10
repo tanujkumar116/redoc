@@ -47,7 +47,7 @@ export class TryButton extends React.Component<TryButtonProps, TryButtonState> {
         </div>
         <div>
         <StyledTryButton onClick={this.handleTryClick}>
-          Try
+          Try It
         </StyledTryButton>
         </div>
       </>

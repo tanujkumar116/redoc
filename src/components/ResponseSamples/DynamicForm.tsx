@@ -275,6 +275,91 @@ export class DynamicForm extends React.Component<DynamicFormProps, DynamicFormSt
     );
   };
 
+  renderSchemaPanel = () => {
+    const { operation } = this.props;
+    const httpVerb = operation.httpVerb?.toLowerCase();
+    let requestSchema = null;
+    let requestExample = null;
+    let responseSchema = null;
+    let responseExample = null;
+
+    // Request body schema and example (for POST, PUT, etc.)
+    if (operation.requestBody && operation.requestBody.content) {
+      const jsonContent = Object.values(operation.requestBody.content).find(
+        (c: any) => c.mediaType === 'application/json'
+      );
+      if (jsonContent) {
+        requestSchema = jsonContent.schema;
+        if (jsonContent.examples && jsonContent.examples.length > 0) {
+          requestExample = jsonContent.examples[0].value;
+        }
+      }
+    }
+
+    // Response schema and example (for GET, POST, etc.)
+    if (operation.responses && operation.responses.length > 0) {
+      const successResp = operation.responses.find((r: any) => String(r.statusCode).startsWith('2'));
+      if (successResp && successResp.content) {
+        const jsonResp = Object.values(successResp.content).find((c: any) => c.mediaType === 'application/json');
+        if (jsonResp) {
+          responseSchema = jsonResp.schema;
+          if (jsonResp.examples && jsonResp.examples.length > 0) {
+            responseExample = jsonResp.examples[0].value;
+          }
+        }
+      }
+    }
+
+    return (
+      <SchemaPanel>
+        {httpVerb === 'get' && (
+          <div>
+            <SchemaTitle>Response Schema</SchemaTitle>
+            {responseSchema && (
+              <SchemaBlock>
+                <pre>{JSON.stringify(responseSchema, null, 2)}</pre>
+              </SchemaBlock>
+            )}
+            {responseExample && (
+              <>
+                <SchemaTitle>Success Response Example</SchemaTitle>
+                <SchemaBlock>
+                  <pre>{JSON.stringify(responseExample, null, 2)}</pre>
+                </SchemaBlock>
+              </>
+            )}
+          </div>
+        )}
+        {httpVerb !== 'get' && (
+          <div>
+            <SchemaTitle>Request Body Schema</SchemaTitle>
+            {requestSchema && (
+              <SchemaBlock>
+                <pre>{JSON.stringify(requestSchema, null, 2)}</pre>
+              </SchemaBlock>
+            )}
+            {requestExample && (
+              <>
+                <SchemaTitle>Request Example</SchemaTitle>
+                <SchemaBlock>
+                  <pre>{JSON.stringify(requestExample, null, 2)}</pre>
+                </SchemaBlock>
+              </>
+            )}
+            {responseExample && (
+              <>
+                <SchemaTitle>Success Response Example</SchemaTitle>
+                <SchemaBlock>
+                  <pre>{JSON.stringify(responseExample, null, 2)}</pre>
+                </SchemaBlock>
+              </>
+            )}
+          </div>
+        )}
+      </SchemaPanel>
+    );
+  };
+
   render() {
     const { loading } = this.props;
     const { activeTab } = this.state;
@@ -287,7 +372,7 @@ export class DynamicForm extends React.Component<DynamicFormProps, DynamicFormSt
             active={activeTab === 'params'}
             onClick={() => this.setState({ activeTab: 'params' })}
           >
-            Parameters
+            Schema
           </Tab>
           <Tab
             type="button"
@@ -307,10 +392,15 @@ export class DynamicForm extends React.Component<DynamicFormProps, DynamicFormSt
 
         <TabContent>
           {activeTab === 'params' && (
-            <>
-              {this.renderPathParameters()}
-              {this.renderQueryParameters()}
-            </>
+            <SchemaLayout>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                {this.renderPathParameters()}
+                {this.renderQueryParameters()}
+              </div>
+              <div style={{ flex: 1, minWidth: 0, marginLeft: '32px' }}>
+                {this.renderSchemaPanel()}
+              </div>
+            </SchemaLayout>
           )}
           {activeTab === 'headers' && this.renderHeaders()}
           {activeTab === 'body' && this.renderRequestBody()}
@@ -513,4 +603,40 @@ const SubmitButton = styled.button`
     background: #9ca3af;
     cursor: not-allowed;
   }
+`;
+
+// Add styled components for schema panel and layout
+const SchemaLayout = styled.div`
+  display: flex;
+  flex-direction: row;
+  gap: 32px;
+`;
+
+const SchemaPanel = styled.div`
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 16px;
+  min-width: 320px;
+  max-width: 100%;
+  overflow-x: auto;
+`;
+
+const SchemaTitle = styled.h5`
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0 0 8px 0;
+`;
+
+const SchemaBlock = styled.div`
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  padding: 10px;
+  margin-bottom: 16px;
+  font-size: 12px;
+  color: #334155;
+  font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+  overflow-x: auto;
 `;
